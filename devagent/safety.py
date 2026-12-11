@@ -11,9 +11,12 @@ from claude_agent_sdk import HookContext, HookMatcher
 
 # Patterns for shell commands the agent must never run unattended.
 BLOCKED_BASH_PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"\brm\s+(-[a-zA-Z]*[rf][a-zA-Z]*\s+)+(/|~|\$HOME|\*)(\s|$)"), "recursive delete of root/home/wildcard"),
+    # Targets: / ~ $HOME ${HOME} *, each optionally followed by / and/or * (e.g. /*, ~/, $HOME/*).
+    (re.compile(r"\brm\s+(-{1,2}[a-zA-Z-]*\s+)+(/\*?|~/?\*?|\$\{?HOME\}?/?\*?|\*)(?=\s|$|[;&|])"),
+     "recursive delete of root/home/wildcard"),
     (re.compile(r"\bsudo\b"), "privilege escalation"),
-    (re.compile(r"\bgit\s+push\b.*(--force|-f\b)"), "force push"),
+    # --force, --force-with-lease, -f, or a +refspec (git push origin +main).
+    (re.compile(r"\bgit\s+push\b.*(--force|-f\b|\s\+\S)"), "force push"),
     (re.compile(r"\bgit\s+reset\s+--hard\b"), "hard reset discards work"),
     (re.compile(r"\bgit\s+clean\s+-[a-zA-Z]*f"), "git clean deletes untracked files"),
     (re.compile(r"\bmkfs(\.\w+)?\b|\bdd\s+if="), "disk-level write"),
